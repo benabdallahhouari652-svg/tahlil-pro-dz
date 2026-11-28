@@ -185,6 +185,7 @@ body{
   <div class="top-actions">
     <label class="btn btn-green" for="videoInput" style="cursor:pointer" title="اختيار فيديو من جهازك">📂 فتح فيديو مباراة</label>
     <input type="file" id="videoInput" accept="video/*,.mp4,.webm,.mov,.mkv" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden" tabindex="-1" aria-hidden="true">
+    <button class="btn" id="demoBtn" title="مشهد تدريبي جاهز — لا حاجة لتحميل أي ملف">🎬 فيديو توضيحي</button>
     <button class="btn btn-gold" id="snapshotBtn" disabled>📸 حفظ لقطة PNG</button>
   </div>
 </header>
@@ -1057,20 +1058,27 @@ document.getElementById('pipBtn').addEventListener('click', async () => {
 });
 
 // ---------- فتح الفيديو ----------
+function onVideoReady(){
+  ensureCanvasSize(); redraw();
+  placeholder.style.display = 'none';
+  document.getElementById('snapshotBtn').disabled = false;
+  timeline.max = Math.round(video.duration * 10);
+  showToast('الفيديو جاهز للتحليل 🎬');
+}
 function attachVideo(file){
   video.src = URL.createObjectURL(file);
-  video.onloadedmetadata = () => {
-    ensureCanvasSize(); redraw();
-    placeholder.style.display = 'none';
-    document.getElementById('snapshotBtn').disabled = false;
-    timeline.max = Math.round(video.duration * 10);
-    showToast('الفيديو جاهز للتحليل 🎬');
-  };
+  video.onloadedmetadata = onVideoReady;
+}
+function attachVideoUrl(url){
+  video.src = url;
+  video.onloadedmetadata = onVideoReady;
+  video.onerror = () => showToast('تعذّرت قراءة الفيديو');
 }
 // فتح منتقي الملفات عبر <label for> — يعمل حتى داخل المعاينات المقيدة
 // اختياريًا: نمسح القيمة عند كل اختيار حتى يعمل اختيار نفس الملف مرتين
 videoInput.addEventListener('click', () => { videoInput.value = ''; });
 videoInput.addEventListener('change', () => { const f = videoInput.files[0]; if (f) attachVideo(f); });
+document.getElementById('demoBtn').addEventListener('click', () => { attachVideoUrl('demo.mp4'); showToast('تحميل مشهد تدريبي…'); });
 ['dragover','dragenter'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add('drag-over'); }));
 ['dragleave','drop'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove('drag-over'); }));
 stage.addEventListener('drop', e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) attachVideo(f); });
